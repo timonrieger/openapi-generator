@@ -8,3 +8,4 @@
 25975 # [python] Export HTTP status exceptions from the package
 25796 # [python] honor assert_hostname in the asyncio and httpx clients
 25991 # Type a parameter whose schema is allOf with a single $ref like the $ref
+25540 # fix(python): serialize an enum path or query parameter passed as its value
