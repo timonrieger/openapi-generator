@@ -43,7 +43,7 @@ urllib3 = ">= 2.7.0, < 3.0.0"
 {{/async}}
 {{#asyncio}}
 aiohttp = ">= 3.14.1"
-aiohttp-retry = ">= 2.8.3"
+aiohttp-retry = { version = ">= 2.8.3", optional = true }
 {{/asyncio}}
 {{#httpx}}
 httpx = ">= 0.28.1"
@@ -57,6 +57,11 @@ pycryptodome = ">= 3.9.0"
 {{/hasHttpSignatureMethods}}
 pydantic = ">= 2.11"
 typing-extensions = ">= 4.7.1"
+{{#asyncio}}
+
+[tool.poetry.extras]
+retry = ["aiohttp-retry"]
+{{/asyncio}}
 {{/poetry1}}
 {{^poetry1}}
 requires-python = ">=3.11"
@@ -73,7 +78,6 @@ dependencies = [
 {{/httpx2}}
 {{#asyncio}}
   "aiohttp (>=3.14.1)",
-  "aiohttp-retry (>=2.8.3)",
 {{/asyncio}}
 {{#hasHttpSignatureMethods}}
   "pem (>=19.3.0)",
@@ -82,6 +86,11 @@ dependencies = [
   "pydantic (>=2.11)",
   "typing-extensions (>=4.7.1)",
 ]
+{{#asyncio}}
+
+[project.optional-dependencies]
+retry = ["aiohttp-retry (>=2.8.3)"]
+{{/asyncio}}
 
 [project.urls]
 Repository = "https://{{{gitHost}}}/{{{gitUserId}}}/{{{gitRepoId}}}"
@@ -95,6 +104,9 @@ pytest-cov = ">= 2.8.1"
 tox = ">= 3.9.0"
 flake8 = ">= 4.0.0"
 mypy = ">= 1.5"
+{{#asyncio}}
+aiohttp-retry = ">= 2.8.3"
+{{/asyncio}}
 {{/poetry1}}
 {{^poetry1}}
 [dependency-groups]
@@ -104,6 +116,9 @@ dev = [
   "tox>=3.9.0",
   "flake8>=4.0.0",
   "mypy>=1.5",
+{{#asyncio}}
+  "aiohttp-retry>=2.8.3",
+{{/asyncio}}
 ]
 {{/poetry1}}
 
