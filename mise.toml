@@ -1,0 +1,64 @@
+# Tooling for the immichpy fork of openapi-generator. Lives on the `immichpy` branch;
+# keep this checkout on it and do upstream PR work in worktrees under .worktrees/.
+#
+# Monthly, when upstream publishes a release (e.g. v7.29.0):
+#   1. mise run release v7.29.0 [--no-publish]
+#      Rebuilds `immichpy` on the tag, applies immichpy/patches.txt, builds the jar and
+#      publishes the release immichpy-v7.29.0-1. Needs a clean working tree.
+#   2. PRs the tag already contains are reported: mise run patch:remove <pr>, re-run.
+#   3. On a conflict: resolve the files, `git add <files> && git rerere`, re-run.
+#      rerere replays the resolution on later rebuilds (stored in .git/rr-cache only).
+#   4. In immichpy, set GENERATOR_RELEASE and GENERATOR_SHA256 in
+#      .mise/tasks/generate-client.py to the printed values and run `mise run ci-gen`.
+#      Never rebuild a published release: every build has a new sha256.
+#
+# New upstream PR:
+#   mise run pr:new <branch>     worktree from upstream/master in .worktrees/<branch>
+#   mise run pr:prep             (inside the worktree) build, regenerate python samples, export docs
+#   push, open the PR upstream, then: mise run patch:add <pr>
+
+[tools]
+java = "temurin-11.0.23+9"
+
+[tasks.release]
+description = "Rebuild the immichpy branch on an upstream tag, build and publish the jar"
+usage = '''
+arg "<tag>" help="Upstream release tag, e.g. v7.29.0"
+flag "--no-publish" help="Build the jar without pushing or releasing"
+'''
+run = 'immichpy/release.sh "$usage_tag" ${usage_no_publish:+--no-publish}'
+
+[tasks."patch:add"]
+description = "Carry an open upstream PR in the immichpy branch"
+usage = 'arg "<pr>" help="Upstream PR number"'
+run = '''
+title=$(gh pr view "$usage_pr" -R OpenAPITools/openapi-generator --json title -q .title)
+echo "$usage_pr # $title" >> immichpy/patches.txt
+git commit -q -m "immichpy: carry #$usage_pr" immichpy/patches.txt
+'''
+
+[tasks."patch:remove"]
+description = "Stop carrying an upstream PR (e.g. once a release contains it)"
+usage = 'arg "<pr>" help="Upstream PR number"'
+run = '''
+sed -i.bak "/^$usage_pr /d" immichpy/patches.txt && rm immichpy/patches.txt.bak
+git commit -q -m "immichpy: drop #$usage_pr" immichpy/patches.txt
+'''
+
+[tasks."pr:new"]
+description = "Start an upstream PR branch from upstream/master in .worktrees/<branch>"
+usage = 'arg "<branch>" help="Branch name"'
+run = '''
+grep -qx ".worktrees/" .git/info/exclude || echo ".worktrees/" >> .git/info/exclude
+git fetch -q --no-prune upstream master
+git worktree add -b "$usage_branch" ".worktrees/$usage_branch" upstream/master
+'''
+
+[tasks."pr:prep"]
+description = "Run the upstream PR checklist for python changes in the current worktree"
+dir = "{{cwd}}"
+run = '''
+./mvnw clean package
+./bin/generate-samples.sh $(grep -lE "^generatorName: python\s*$" bin/configs/*.yaml)
+./bin/utils/export_docs_generators.sh
+'''

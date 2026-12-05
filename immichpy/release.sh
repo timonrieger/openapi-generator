@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild the `immichpy` branch on an upstream release tag, apply the open PRs from
 # patches.txt, build the CLI jar and publish it as a release of this fork.
-#
-#   immichpy/release.sh v7.29.0             # rebuild, build and publish
-#   immichpy/release.sh v7.29.0 --no-publish
+# Run it through `mise run release <tag> [--no-publish]`; see mise.toml for the routine.
 set -euo pipefail
 
 BASE_TAG=$1
@@ -18,11 +16,13 @@ git config rerere.enabled true
 
 TOOLING=$(mktemp -d)
 cp -R immichpy/. "$TOOLING"
+cp mise.toml "$TOOLING/mise.toml"
 
 git fetch -q --no-prune upstream tag "$BASE_TAG" --no-tags
 git switch -q -C immichpy "$BASE_TAG"
 mkdir -p immichpy && cp -R "$TOOLING"/. immichpy/
-git add immichpy
+mv immichpy/mise.toml mise.toml
+git add immichpy mise.toml
 git commit -q -m "immichpy: release tooling"
 
 applied=()
