@@ -5,4 +5,3 @@
 25677 # [python] Import aiohttp-retry lazily
 25678 # [python] drop typing-extensions
 25680 # [python] fix mypy error with pycryptodome 4.4
-25975 # [python] Export HTTP status exceptions from the package
