@@ -15,19 +15,25 @@ source "$ROOT/immichpy/lib.sh"
 WORKTREE=$ROOT/.worktrees/try-$PR
 CLIENT=$(mktemp -d)/immichpy
 DIFF=$ROOT/.worktrees/try-$PR.diff
+KEEP_WORKTREE=
 cleanup() {
   git -C "$IMMICHPY" worktree remove --force "$CLIENT" 2>/dev/null || true
-  git -C "$ROOT" worktree remove --force "$WORKTREE" 2>/dev/null || true
+  # On a conflict, keep the worktree so the conflict can be resolved there.
+  [ -n "$KEEP_WORKTREE" ] || git -C "$ROOT" worktree remove --force "$WORKTREE" 2>/dev/null || true
 }
 trap cleanup EXIT
 
 release=$(sed -n 's/^GENERATOR_RELEASE = "\(.*\)"$/\1/p' "$IMMICHPY/.mise/tasks/generate-client.py")
 target=$(gh release view "$release" -R "$FORK" --json targetCommitish -q .targetCommitish)
 git -C "$ROOT" fetch -q --no-prune origin "$target"
+git -C "$ROOT" worktree remove --force "$WORKTREE" 2>/dev/null || true
 git -C "$ROOT" worktree add -q --detach "$WORKTREE" "$target"
 
 cd "$WORKTREE"
+KEEP_WORKTREE=1
+echo "applying #$PR in $WORKTREE"
 apply_pr "$PR"
+KEEP_WORKTREE=
 if git diff --name-only "$target" HEAD | grep -qv "^$TEMPLATES/"; then
   echo "#$PR changes more than python templates: building the jar"
   build_jar
