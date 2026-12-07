@@ -4,4 +4,3 @@
 25674 # [python] drop python-dateutil with builtin
 25677 # [python] Import aiohttp-retry lazily
 25678 # [python] drop typing-extensions
-25680 # [python] fix mypy error with pycryptodome 4.4
